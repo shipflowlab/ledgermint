@@ -1,0 +1,45 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 1500 >>
+stream
+BT
+/F1 10 Tf
+40 760 Td
+14 TL
+(MERCURY BUSINESS CHECKING - STATEMENT PERIOD: 2026-11-01 TO 2026-11-30) Tj
+T* (Account Number: ****4821   Opening Balance: $20,000.00) Tj
+T* (Date        Description                           Amount       Balance) Tj
+T* (2026-11-01  STRIPE PAYOUT 88412                   +$4,850.00   $24,850.00) Tj
+T* (2026-11-02  AWS CLOUD SERVICES                     -$218.40   $24,631.60) Tj
+T* (2026-11-04  OPENAI API USAGE                        -$64.20   $24,567.40) Tj
+T* (2026-11-06  GUSTO PAYROLL RUN                    -$3,400.00   $21,167.40) Tj
+T* (2026-11-09  FIGMA ORGANIZATION                      -$45.00   $21,122.40) Tj
+T* (2026-11-11  GITHUB ENTERPRISE CLOUD                 -$21.00   $21,101.40) Tj
+T* (2026-11-12  DELTA AIR LINES 00621                  -$412.80   $20,688.60) Tj
+T* (2026-11-14  VERCEL PRO HOSTING                      -$20.00   $20,668.60) Tj
+T* (2026-11-15  GUMROAD PAYOUT                       +$1,920.00   $22,588.60) Tj
+T* (2026-11-18  WIRE FEE DOMESTIC                       -$15.00   $22,573.60) Tj
+T* (2026-11-20  UBER TRIP SAN FRANCISCO                 -$38.50   $22,535.10) Tj
+T* (2026-11-22  NOTION LABS INC                         -$20.00   $22,515.10) Tj
+T* (2026-11-24  WEWORK COWORKING                       -$350.00   $22,165.10) Tj
+T* (2026-11-26  CLIENT ACH CREDIT - ACME             +$2,500.00   $24,665.10) Tj
+T* (2026-11-28  SLACK TECHNOLOGIES                      -$29.00   $24,636.10) Tj
+T* (Ending Balance: $24,636.10) Tj
+ET
+endstream
+endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Courier >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001793 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1861
+%%EOF

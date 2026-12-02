@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerMint by ShipFlow — Private Local Bank Statement PDF to CSV &amp; Excel Converter</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <img src="./assets/logo.svg" alt="LedgerMint Logo" class="brand-logo" />
+        <div>
+          <div class="brand-title-row" dir="ltr">
+            <span class="brand-name">LedgerMint</span>
+            <span class="brand-by">by ShipFlow</span>
+          </div>
+          <div class="brand-sub" data-i18n="brand_sub">Private Bank Statement PDF to Clean Accounting Spreadsheets</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="openPrivacyBtn" class="privacy-badge" data-i18n-tip="tip_privacy">
+          <span class="dot-live"></span> <span data-i18n="privacy_btn">Private: Files Never Leave Your Device (Verify)</span>
+        </button>
+        <select id="langSelect" class="select select-lang" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="fr">FR</option>
+          <option value="es">ES</option>
+          <option value="de">DE</option>
+          <option value="ar">AR (العربية)</option>
+        </select>
+        <span id="planPill" class="plan-pill plan-free" data-i18n="plan_free">Free Plan</span>
+        <button id="openLicenseBtn" class="btn btn-accent btn-sm" data-i18n="unlock_pro">Unlock Pro ($39)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Upload Dropzone (Auto-compacts into 1-row bar once statements are loaded) -->
+    <section class="upload-card" id="dropzone">
+      <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden />
+      <div class="upload-icon">PDF</div>
+      <h1 data-i18n="drop_title">Drop your bank statement PDFs here</h1>
+      <p class="upload-sub" data-i18n="drop_sub">
+        Extracts dates, descriptions, debits, credits, and balances in seconds — including password-protected PDFs.
+      </p>
+      <div class="upload-cta-row">
+        <button id="browseBtn" class="btn btn-primary btn-sm" data-i18n="select_pdf">Select PDF Statement(s)</button>
+        <button id="demoBtn" class="btn btn-ghost btn-sm" data-i18n="load_sample">Load Sample Statement</button>
+      </div>
+      <div class="trust-strip">
+        <span data-i18n="trust_1">No Account Required</span>
+        <span data-i18n="trust_2">0 Bytes Uploaded to Any Server</span>
+        <span data-i18n="trust_3">Works Offline Once Loaded</span>
+      </div>
+      <div id="fileChips" class="file-chips"></div>
+      <div id="parseStatus" class="parse-status"></div>
+      <details id="rawDebugBox" class="hidden" style="margin-top:8px;text-align:left;width:100%;">
+        <summary style="cursor:pointer;font-size:0.78rem;font-weight:600;color:#44576D;" data-i18n="raw_inspect">Inspect Raw PDF Text Locally (0 bytes uploaded)</summary>
+        <pre id="rawDebugPre" style="margin-top:6px;padding:8px;background:#F3F6F9;border:1px solid #D5E0E8;border-radius:8px;font-size:0.74rem;max-height:180px;overflow:auto;white-space:pre-wrap;"></pre>
+      </details>
+    </section>
+
+    <!-- 5 Live KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_tx">TRANSACTIONS</div>
+        <div class="kpi-value" id="kpiCount">0</div>
+        <div class="kpi-foot" id="kpiFiles">0 statements loaded</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_credits">TOTAL CREDITS</div>
+        <div class="kpi-value kpi-pos" id="kpiCredits">$0.00</div>
+        <div class="kpi-foot" data-i18n="kpi_credits_foot">Inbound deposits &amp; payouts</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_debits">TOTAL DEBITS</div>
+        <div class="kpi-value kpi-neg" id="kpiDebits">$0.00</div>
+        <div class="kpi-foot" data-i18n="kpi_debits_foot">Expenses, payroll &amp; fees</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_net">NET CASHFLOW</div>
+        <div class="kpi-value" id="kpiNet">$0.00</div>
+        <div class="kpi-foot" data-i18n="kpi_net_foot">Credits minus Debits</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi_dupes">DUPLICATES FLAGGED</div>
+        <div class="kpi-value" id="kpiDupes">0</div>
+        <div class="kpi-foot" data-i18n="kpi_dupes_foot">Exact date + amount matches</div>
+      </div>
+    </section>
+
+    <!-- Live Spending Breakdown by Category -->
+    <section id="breakdownCard" class="breakdown-card hidden">
+      <div class="breakdown-head">
+        <h2 data-i18n="breakdown_title">Spending Breakdown by Category</h2>
+        <span class="breakdown-sub" data-i18n="breakdown_sub">Updates live as you filter or re-categorize rows</span>
+      </div>
+      <div id="breakdownBars" class="breakdown-bars"></div>
+    </section>
+
+    <!-- Controls & Export Bar -->
+    <section class="toolbar-card">
+      <div class="filters-row">
+        <input type="text" id="searchInput" class="input" data-i18n-placeholder="search_ph" placeholder="Search description or source..." />
+        <select id="categoryFilter" class="select"></select>
+        <select id="typeFilter" class="select">
+          <option value="ALL" data-i18n="all_types">All Types</option>
+          <option value="CREDIT" data-i18n="credits_only">Credits Only (+)</option>
+          <option value="DEBIT" data-i18n="debits_only">Debits Only (-)</option>
+        </select>
+        <select id="currencySelect" class="select" data-i18n-tip="tip_currency">
+          <option value="$">USD ($)</option>
+          <option value="CA$">CAD (CA$)</option>
+          <option value="€">EUR (€)</option>
+          <option value="£">GBP (£)</option>
+          <option value="TND ">TND</option>
+        </select>
+        <select id="dateFormatSelect" class="select" data-i18n-tip="tip_datefmt">
+          <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+          <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+          <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+        </select>
+        <button id="flipSignsBtn" class="btn btn-ghost btn-sm" data-i18n="flip_signs" data-i18n-tip="tip_flip">Flip +/- Signs</button>
+        <button id="openRulesBtn" class="btn btn-ghost btn-sm" data-i18n="custom_rules" data-i18n-tip="tip_rules">Custom Rules</button>
+        <label class="checkbox-label" data-i18n-tip="tip_dupes">
+          <input type="checkbox" id="hideDupesToggle" />
+          <span data-i18n="hide_dupes">Hide duplicates</span>
+        </label>
+        <button id="clearAllBtn" class="btn btn-danger-ghost btn-sm" data-i18n="wipe_memory" data-i18n-tip="tip_wipe">Wipe Session Memory</button>
+      </div>
+
+      <div class="exports-row">
+        <span class="export-label" data-i18n="export_lbl">Export:</span>
+        <button id="exportCsvBtn" class="btn btn-primary btn-sm" data-i18n="export_csv">Clean CSV</button>
+        <button id="exportXlsxBtn" class="btn btn-secondary btn-sm">Excel (.xlsx) <span class="pro-tag">PRO</span></button>
+        <button id="exportQbBtn" class="btn btn-secondary btn-sm">QuickBooks CSV <span class="pro-tag">PRO</span></button>
+        <button id="exportXeroBtn" class="btn btn-secondary btn-sm">Xero CSV <span class="pro-tag">PRO</span></button>
+        <button id="exportSageBtn" class="btn btn-secondary btn-sm">Sage CSV <span class="pro-tag">PRO</span></button>
+        <button id="exportJsonBtn" class="btn btn-secondary btn-sm">JSON <span class="pro-tag">PRO</span></button>
+      </div>
+    </section>
+
+    <!-- Editable Transactions Table -->
+    <section class="table-card">
+      <div class="table-wrap">
+        <table id="txTable">
+          <thead>
+            <tr>
+              <th data-i18n="th_date">Date</th>
+              <th data-i18n="th_source">Source</th>
+              <th data-i18n="th_desc">Description</th>
+              <th data-i18n="th_cat">Category</th>
+              <th class="num" data-i18n="th_debit">Debit</th>
+              <th class="num" data-i18n="th_credit">Credit</th>
+              <th class="num" data-i18n="th_amount">Amount</th>
+              <th class="num" data-i18n="th_balance">Balance</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="txBody">
+            <tr class="empty-row">
+              <td colspan="9" data-i18n="empty_msg">Drop a bank statement PDF above or click Load Sample Statement to preview extraction.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span data-i18n="footer_text">Built by ShipFlow — Private Financial &amp; Automation Tools</span>
+      <div class="footer-links">
+        <a href="https://shipflow.gumroad.com" target="_blank" rel="noopener noreferrer">ShipFlow Store</a>
+        <a href="https://www.youtube.com/@shipflow" target="_blank" rel="noopener noreferrer">YouTube (@shipflow)</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Privacy & Security Modal -->
+  <div id="privacyModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="priv_title">Why Your Statements Are 100% Private</h2>
+        <button id="closePrivacyBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc" data-i18n="priv_desc">
+        Most online converters upload your confidential bank statements to cloud servers. LedgerMint by ShipFlow does the exact opposite:
+      </p>
+      <ul class="modal-list">
+        <li data-i18n="priv_b1">Local Browser RAM Only: Your PDF is parsed on your own CPU using client-side JavaScript. Zero bytes ever leave your computer.</li>
+        <li data-i18n="priv_b2">Test It Yourself: Load this page, turn off your Wi-Fi, and drop a PDF — it still converts 100% normally.</li>
+        <li data-i18n="priv_b3">Zero Storage / Zero Accounts: Closing this tab or clicking Wipe Session Memory clears every transaction immediately.</li>
+      </ul>
+      <div class="modal-footer">
+        <button id="privacyOkBtn" class="btn btn-primary" data-i18n="priv_ok">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Keyword Rules Modal -->
+  <div id="rulesModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="rules_title">Custom Auto-Categorization Rules</h2>
+        <button id="closeRulesBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc" data-i18n="rules_desc">
+        Match any merchant keyword (saved locally in your browser) to auto-tag transactions before exporting.
+      </p>
+      <div class="rules-form">
+        <input type="text" id="ruleKeywordInput" class="input" data-i18n-placeholder="rules_kw_ph" placeholder="Keyword (e.g. ADOBE or RENT)" />
+        <select id="ruleCategorySelect" class="select"></select>
+        <button id="addRuleBtn" class="btn btn-primary btn-sm" data-i18n="rules_add">Add</button>
+      </div>
+      <div id="rulesList" class="rules-list"></div>
+    </div>
+  </div>
+
+  <!-- Pro License Modal -->
+  <div id="licenseModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 data-i18n="pro_title">Unlock LedgerMint Pro ($39 One-Time)</h2>
+        <button id="closeModalBtn" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc" data-i18n="pro_desc">
+        Built by ShipFlow. Pay once — zero monthly subscriptions. Pro unlocks:
+      </p>
+      <ul class="modal-list">
+        <li data-i18n="pro_b1">Unlimited transactions &amp; bulk multi-month PDF merging</li>
+        <li data-i18n="pro_b2">Multi-sheet Excel (.xlsx) export with Category Summary</li>
+        <li data-i18n="pro_b3">1-click QuickBooks Online &amp; Xero CSV formatting</li>
+        <li data-i18n="pro_b4">100% private local processing forever</li>
+      </ul>
+      <div class="license-form">
+        <label for="licenseKeyInput" data-i18n="pro_key_lbl">Gumroad License Key</label>
+        <div class="license-input-row">
+          <input type="text" id="licenseKeyInput" class="input" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" />
+          <button id="verifyKeyBtn" class="btn btn-primary" data-i18n="pro_activate">Activate</button>
+        </div>
+        <div id="licenseMsg" class="license-msg"></div>
+      </div>
+      <div class="modal-footer">
+        <a id="buyProLink" href="https://shipflow.gumroad.com/l/ledgermint-pro" target="_blank" rel="noopener noreferrer" class="btn btn-accent" data-i18n="pro_buy">
+          Get Pro License Key ($39)
+        </a>
+        <button id="deactivateBtn" class="btn btn-ghost btn-sm hidden" data-i18n="pro_deactivate">Deactivate Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./i18n.js"></script>
+  <script src="./parser.js"></script>
+  <script src="./exporter.js"></script>
+  <script src="./license.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
