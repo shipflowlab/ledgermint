@@ -46,14 +46,14 @@
   <main class="container">
     <!-- Upload Dropzone (Auto-compacts into 1-row bar once statements are loaded) -->
     <section class="upload-card" id="dropzone">
-      <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden />
-      <div class="upload-icon">PDF</div>
-      <h1 data-i18n="drop_title">Drop your bank statement PDFs here</h1>
+      <input type="file" id="fileInput" accept="application/pdf,.pdf,.xml,.mt940,.sta,.940,.txt" multiple hidden />
+      <div class="upload-icon">PDF / MT940 / XML</div>
+      <h1 data-i18n="drop_title">Drop bank statements (PDF, MT940, camt.053)</h1>
       <p class="upload-sub" data-i18n="drop_sub">
-        Extracts dates, descriptions, debits, credits, and balances in seconds — including password-protected PDFs.
+        Extracts dates, descriptions, debits, credits, and balances in seconds — including password-protected PDFs, MT940, and camt.053 XML.
       </p>
       <div class="upload-cta-row">
-        <button id="browseBtn" class="btn btn-primary btn-sm" data-i18n="select_pdf">Select PDF Statement(s)</button>
+        <button id="browseBtn" class="btn btn-primary btn-sm" data-i18n="select_pdf">Select Statement(s)</button>
         <button id="demoBtn" class="btn btn-ghost btn-sm" data-i18n="load_sample">Load Sample Statement</button>
       </div>
       <div class="trust-strip">

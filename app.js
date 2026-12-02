@@ -268,7 +268,11 @@
   }
 
   async function handleFiles(fileList) {
-    const files = Array.from(fileList || []).filter((f) => f.name.toLowerCase().endsWith('.pdf'));
+    const allowedExt = ['.pdf', '.xml', '.mt940', '.sta', '.940', '.txt'];
+    const files = Array.from(fileList || []).filter((f) => {
+      const lower = f.name.toLowerCase();
+      return allowedExt.some((ext) => lower.endsWith(ext));
+    });
     if (files.length === 0) return;
 
     const pro = window.LedgerMintLicense.isPro();
@@ -290,7 +294,7 @@
 
     for (const file of files) {
       try {
-        const res = await window.LedgerMintParser.parsePdfFile(file, (fname) =>
+        const res = await window.LedgerMintParser.parseStatementFile(file, (fname) =>
           window.prompt(`Enter password to unlock ${fname} (processed locally in browser):`)
         );
         if (!loadedFiles.includes(file.name)) {

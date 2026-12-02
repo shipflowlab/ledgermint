@@ -334,6 +334,191 @@
     return transactions;
   }
 
+  function cleanMt940Narrative(raw) {
+    return String(raw || '')
+      .replace(/\r?\n/g, ' ')
+      .replace(/\?(?:00|10|2\d|3\d|6\d)/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function parseMt940Date(yymmdd) {
+    const yy = Number(yymmdd.slice(0, 2));
+    const yyyy = yy >= 70 ? 1900 + yy : 2000 + yy;
+    return `${yyyy}-${yymmdd.slice(2, 4)}-${yymmdd.slice(4, 6)}`;
+  }
+
+  function parseMT940(text, sourceName) {
+    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    const rawLines = lines.map((l) => l.trim()).filter(Boolean);
+    let runningBalance = null;
+    const transactions = [];
+    let currentTx = null;
+    let in86 = false;
+
+    for (const rawLine of lines) {
+      const line = rawLine.trimEnd();
+      if (!line) continue;
+
+      const openMatch = line.match(/^:60[FM]:([CD])(\d{6})([A-Z]{3})([\d.,]+)/);
+      if (openMatch) {
+        const sign = openMatch[1] === 'D' ? -1 : 1;
+        const val = parseFloat(openMatch[4].replace(',', '.'));
+        if (!Number.isNaN(val)) runningBalance = Number((sign * val).toFixed(2));
+        in86 = false;
+        continue;
+      }
+
+      const txMatch = line.match(/^:61:(\d{6})(?:\d{4})?(R?[CD])[A-Z]?([\d.,]+)([A-Z0-9]{4})?(.*)$/);
+      if (txMatch) {
+        if (currentTx) {
+          currentTx.description = cleanMt940Narrative(currentTx.description) || 'MT940 Transaction';
+          currentTx.category = categorize(currentTx.description, currentTx.amount);
+          transactions.push(currentTx);
+        }
+        const isoDate = parseMt940Date(txMatch[1]);
+        const dc = txMatch[2];
+        const absAmt = parseFloat(txMatch[3].replace(',', '.')) || 0;
+        const isDebit = dc === 'D' || dc === 'RD';
+        const amount = Number((isDebit ? -absAmt : absAmt).toFixed(2));
+        if (runningBalance !== null) {
+          runningBalance = Number((runningBalance + amount).toFixed(2));
+        }
+        const refHint = (txMatch[5] || '').replace(/^\/\//, ' ').trim();
+        currentTx = {
+          id: `${sourceName}-mt940-${transactions.length + 1}`,
+          date: isoDate,
+          source: sourceName,
+          description: refHint,
+          category: 'Uncategorized',
+          debit: amount < 0 ? Math.abs(amount) : 0,
+          credit: amount > 0 ? amount : 0,
+          amount,
+          balance: runningBalance,
+          isDuplicate: false,
+        };
+        in86 = false;
+        continue;
+      }
+
+      if (line.startsWith(':86:') && currentTx) {
+        in86 = true;
+        const part = line.slice(4).trim();
+        currentTx.description = currentTx.description ? `${part} ${currentTx.description}` : part;
+        continue;
+      }
+
+      if (line.startsWith(':')) {
+        in86 = false;
+        continue;
+      }
+
+      if (in86 && currentTx) {
+        currentTx.description = `${currentTx.description} ${line.trim()}`.trim();
+      }
+    }
+
+    if (currentTx) {
+      currentTx.description = cleanMt940Narrative(currentTx.description) || 'MT940 Transaction';
+      currentTx.category = categorize(currentTx.description, currentTx.amount);
+      transactions.push(currentTx);
+    }
+
+    return { transactions: flagDuplicates(transactions), rawLines, pageCount: 1 };
+  }
+
+  function firstXmlText(parent, tag) {
+    if (!parent) return '';
+    const els = parent.getElementsByTagNameNS ? parent.getElementsByTagNameNS('*', tag) : parent.getElementsByTagName(tag);
+    return els && els.length > 0 ? String(els[0].textContent || '').trim() : '';
+  }
+
+  function allXmlTags(parent, tag) {
+    if (!parent) return [];
+    const els = parent.getElementsByTagNameNS ? parent.getElementsByTagNameNS('*', tag) : parent.getElementsByTagName(tag);
+    return Array.from(els || []);
+  }
+
+  function parseCamt053(xmlText, sourceName) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(String(xmlText || ''), 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length > 0) {
+      throw new Error('Invalid camt.053 XML file.');
+    }
+
+    let runningBalance = null;
+    for (const bal of allXmlTags(doc, 'Bal')) {
+      const code = firstXmlText(bal, 'Cd');
+      if (code === 'OPBD' || code === 'PRCD') {
+        const val = parseFloat(firstXmlText(bal, 'Amt').replace(',', '.'));
+        const ind = firstXmlText(bal, 'CdtDbtInd');
+        if (!Number.isNaN(val)) {
+          runningBalance = Number(((ind === 'DBIT' ? -1 : 1) * val).toFixed(2));
+          break;
+        }
+      }
+    }
+
+    const entries = allXmlTags(doc, 'Ntry');
+    const transactions = [];
+
+    entries.forEach((ntry, idx) => {
+      const amtRaw = firstXmlText(ntry, 'Amt');
+      const absAmt = parseFloat(amtRaw.replace(',', '.'));
+      if (Number.isNaN(absAmt)) return;
+
+      const ind = firstXmlText(ntry, 'CdtDbtInd');
+      const amount = Number(((ind === 'DBIT' ? -1 : 1) * absAmt).toFixed(2));
+      if (runningBalance !== null) {
+        runningBalance = Number((runningBalance + amount).toFixed(2));
+      }
+
+      const bookDtEl = allXmlTags(ntry, 'BookgDt')[0];
+      const valDtEl = allXmlTags(ntry, 'ValDt')[0];
+      const bookDt = firstXmlText(bookDtEl, 'Dt') || firstXmlText(bookDtEl, 'DtTm') || firstXmlText(ntry, 'BookgDt');
+      const valDt = firstXmlText(valDtEl, 'Dt') || firstXmlText(valDtEl, 'DtTm') || firstXmlText(ntry, 'ValDt');
+      const rawDate = (bookDt || valDt || '').slice(0, 10);
+      const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : new Date().toISOString().slice(0, 10);
+
+      const counterparty =
+        amount < 0
+          ? firstXmlText(allXmlTags(ntry, 'Cdtr')[0], 'Nm') || firstXmlText(ntry, 'Nm')
+          : firstXmlText(allXmlTags(ntry, 'Dbtr')[0], 'Nm') || firstXmlText(ntry, 'Nm');
+      const ustrd = allXmlTags(ntry, 'Ustrd').map((el) => String(el.textContent || '').trim()).filter(Boolean).join(' ');
+      const addtl = firstXmlText(ntry, 'AddtlNtryInf');
+      const desc = [counterparty, ustrd, addtl].filter(Boolean).join(' - ').replace(/\s{2,}/g, ' ').trim() || 'camt.053 Entry';
+
+      transactions.push({
+        id: `${sourceName}-camt-${idx + 1}`,
+        date: isoDate,
+        source: sourceName,
+        description: desc,
+        category: categorize(desc, amount),
+        debit: amount < 0 ? Math.abs(amount) : 0,
+        credit: amount > 0 ? amount : 0,
+        amount,
+        balance: runningBalance,
+        isDuplicate: false,
+      });
+    });
+
+    const rawLines = String(xmlText || '').replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 60);
+    return { transactions: flagDuplicates(transactions), rawLines, pageCount: 1 };
+  }
+
+  async function parseStatementFile(file, promptPassword) {
+    const lower = String(file.name || '').toLowerCase();
+    if (lower.endsWith('.pdf')) {
+      return parsePdfFile(file, promptPassword);
+    }
+    const text = await file.text();
+    const trimmed = text.trim();
+    if (lower.endsWith('.xml') || trimmed.startsWith('<?xml') || trimmed.startsWith('<Document')) {
+      return parseCamt053(text, file.name);
+    }
+    return parseMT940(text, file.name);
+  }
+
   global.LedgerMintParser = {
     CATEGORIES,
     categorize,
@@ -341,6 +526,9 @@
     saveCustomRules,
     recategorizeAll,
     parsePdfFile,
+    parseMT940,
+    parseCamt053,
+    parseStatementFile,
     parseTextRows,
     flagDuplicates,
   };
