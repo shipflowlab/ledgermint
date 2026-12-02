@@ -2,7 +2,7 @@
 
 **Private, 100% Local Bank Statement PDF to CSV, Excel, QuickBooks, Xero, Sage & JSON Converter.**
 
-- **Live Web App:** https://ahmeddabboubi.github.io/ledgermint
+- **Live Web App:** https://shipflowlab.github.io/ledgermint/
 - **LedgerMint Pro ($39 Lifetime License):** https://shipflow.gumroad.com/l/ledgermint-pro
 - **Built by:** [ShipFlow](https://www.youtube.com/@shipflow)
 
