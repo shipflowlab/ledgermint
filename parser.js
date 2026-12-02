@@ -33,7 +33,7 @@
     { cat: 'Insurance & Health', rx: /\b(insurance|assurance|pharmacy|pharmacie|clinic|medical|dental|health|mutuelle)\b/i },
     { cat: 'Bank Fees', rx: /\b(wire fee|monthly fee|overdraft|fx fee|service charge|interest charge|foreign transaction|frais|commission|agios|timbre)\b/i },
     { cat: 'Transfers', rx: /\b(transfer|interac|e-transfer|mercury savings|internal|sweep|wise|revolut|virement)\b/i },
-    { cat: 'Office & Utilities', rx: /\b(verizon|at&t|comcast|rogers|bell|telus|hydro|electric|internet|wework|regus|office|amazon\.com|steg|sonede|tunisie telecom|ooredoo|orange)\b/i },
+    { cat: 'Office & Utilities', rx: /\b(verizon|at&t|comcast|rogers|bell|telus|hydro|electric|internet|wework|regus|office|amazon\.com|orange)\b/i },
   ];
 
   const MONTHS = {
@@ -171,8 +171,8 @@
     if (/DR$/i.test(t) || /^\s*-/.test(t)) {
       neg = true;
     }
-    t = t.replace(/(?:TND|USD|EUR|GBP|CAD|C\$|CA\$|DT|[$€£]|CR|DR|\s|\+|-)/gi, '');
-    // European / Tunisian comma decimals (2 or 3 decimal digits): 1.234,56 or 2500,000
+    t = t.replace(/(?:USD|EUR|GBP|CAD|C\$|CA\$|[$€£]|CR|DR|\s|\+|-)/gi, '');
+    // European comma decimals (2 or 3 decimal digits): 1.234,56 or 2500,000
     if (/,\d{2,3}$/.test(t) && (!t.includes('.') || t.lastIndexOf(',') > t.lastIndexOf('.'))) {
       t = t.replace(/\./g, '').replace(',', '.');
     } else {
@@ -184,7 +184,7 @@
   }
 
   const DATE_START_RX = /^(?:(?:\d{4}[\/\-.]\d{1,2}[\/\-.]\d{1,2})|(?:\d{1,2}[\/\-.]\d{1,2}(?:[\/\-.]\d{2,4})?)|(?:[A-Za-zÀ-ÿ]{3,9}[\s\-]*\d{1,2}(?:,?\s+\d{2,4})?)|(?:\d{1,2}[\s\-]*[A-Za-zÀ-ÿ]{3,9}(?:[\s\-]+\d{2,4})?))(?=\s)/;
-  const MONEY_TOKEN_RX = /(?:\(?[+-]?(?:[$€£]|CA\$|C\$|CAD|TND|USD|EUR|GBP|DT)?\s*(?:\d{1,3}(?:[ ,.]\d{3})+|\d+)(?:[.,]\d{2,3})\)?(?:\s*(?:CR|DR|CAD|TND|EUR|USD|GBP|DT))?)/gi;
+  const MONEY_TOKEN_RX = /(?:\(?[+-]?(?:[$€£]|CA\$|C\$|CAD|USD|EUR|GBP)?\s*(?:\d{1,3}(?:[ ,.]\d{3})+|\d+)(?:[.,]\d{2,3})\)?(?:\s*(?:CR|DR|CAD|EUR|USD|GBP))?)/gi;
   const NOISE_RX = /\b(opening balance|beginning balance|ending balance|closing balance|solde initial|solde final|solde precedent|ancien solde|nouveau solde|total mouvements|statement period|page \d+ of \d+|account number|routing number|total credits|total debits|rib\b|iban\b)\b/i;
 
   function parseTextRows(lines, sourceName) {

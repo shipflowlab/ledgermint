@@ -13,7 +13,7 @@ Most online PDF statement converters upload your confidential banking history to
 ## Key Features
 
 - **100% Local & Offline-Capable:** Zero cloud uploads, zero accounts, instant session wipe.
-- **Global Bank Format Support:** US, Canadian, European/French, UK, and Tunisian (3-decimal) dates and numbers, running-balance sign inference, and password-protected PDFs.
+- **Global Bank Format Support:** US, Canadian, European/French, and UK dates and numbers, running-balance sign inference, and password-protected PDFs.
 - **6 Export Formats:**
   - Clean CSV (Free up to 25 rows / Unlimited in Pro)
   - Multi-sheet Excel (`.xlsx`) with Category Summary (**Pro**)
